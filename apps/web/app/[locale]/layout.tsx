@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
@@ -16,16 +17,21 @@ import { workspaceMessages } from "@/i18n/workspace-messages";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
+const SITE_URL = "https://www.tooltara.pdftara.com";
+const SITE_NAME = "ToolTara";
+
 const sans = Geist({
   subsets: ["latin"],
   display: "swap",
   variable: "--type-sans",
 });
+
 const mono = Geist_Mono({
   subsets: ["latin"],
   display: "swap",
   variable: "--type-code",
 });
+
 const toolCountLabel = getToolCountLabel();
 
 export function generateStaticParams(): Array<{ locale: string }> {
@@ -42,66 +48,93 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+
+  applicationName: SITE_NAME,
+
   title: {
-    default: "utils.live | Developer Utilities Platform",
-    template: "%s | utils.live",
+    default: "ToolTara - Free Online Tools for Everyday Tasks",
+    template: "%s | ToolTara",
   },
-  description: `${toolCountLabel} developer tools in one place. JSON formatters, encoders, converters, and more. Free and privacy-focused.`,
+
+  description:
+    "ToolTara is a free online tools platform featuring useful developer, text, JSON, SEO, image, encoding, conversion and productivity tools. Use online tools easily with a fast and simple experience.",
+
   keywords: [
+    "ToolTara",
+    "free online tools",
+    "online tools",
+    "free web tools",
     "developer tools",
     "online developer tools",
-    "json formatter",
-    "json formatter online",
+    "JSON formatter",
+    "JSON validator",
+    "JSON formatter online",
+    "text tools",
+    "text converter",
+    "SEO tools",
+    "image tools",
+    "image converter",
     "base64 encoder",
-    "base64 decode online",
-    "uuid generator",
-    "uuid generator online",
+    "base64 decoder",
+    "UUID generator",
     "regex tester",
-    "regex tester online",
-    "md5 hash generator",
-    "sha256 generator",
-    "jwt decoder",
-    "url encoder decoder",
-    "utils",
-    "utilities",
-    "free developer tools",
+    "MD5 hash generator",
+    "SHA256 generator",
+    "JWT decoder",
+    "URL encoder decoder",
+    "online calculators",
+    "free productivity tools",
   ],
-  authors: [{ name: "utils.live" }],
-  creator: "utils.live",
+
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "technology",
+
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION && {
     verification: {
       google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
     },
   }),
+
+  alternates: {
+    canonical: SITE_URL,
+  },
+
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://utils.live",
-    siteName: "utils.live",
-    title: "utils.live | Developer Utilities Platform",
-    description: `${toolCountLabel} developer tools in one place. JSON formatters, encoders, converters, and more.`,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: "ToolTara - Free Online Tools for Everyone",
+    description:
+      "Discover free online tools for developers, text, JSON, SEO, images, conversions and everyday productivity. Simple and easy-to-use tools in one place.",
     images: [
       {
-        url: "https://utils.live/og/default.png",
+        url: "/og/default.png",
         width: 1200,
         height: 630,
-        alt: "utils.live - Free Developer Tools",
+        alt: "ToolTara - Free Online Tools Platform",
       },
     ],
   },
+
   twitter: {
     card: "summary_large_image",
-    title: "utils.live | Developer Utilities Platform",
-    description: `${toolCountLabel} developer tools in one place. JSON formatters, encoders, converters, and more.`,
+    title: "ToolTara - Free Online Tools",
+    description:
+      "Explore free online developer, text, JSON, SEO, image and productivity tools on ToolTara.",
     images: [
       {
-        url: "https://utils.live/og/default.png",
+        url: "/og/default.png",
         width: 1200,
         height: 630,
-        alt: "utils.live - Free Developer Tools",
+        alt: "ToolTara - Free Online Tools",
       },
     ],
   },
+
   robots: {
     index: true,
     follow: true,
@@ -127,15 +160,12 @@ export default async function LocaleLayout({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  // Load messages directly (avoids next-intl/config alias requirement with Turbopack)
   const messages: AbstractIntlMessages = (
     (await import(`@/messages/${locale}.json`)) as {
       default: AbstractIntlMessages;
     }
   ).default;
 
-  // Keep catalog labels and marketing copy used exclusively by server
-  // components out of every page's hydration data.
   const {
     toolMeta: _toolMeta,
     categoryMeta: _categoryMeta,
@@ -147,13 +177,17 @@ export default async function LocaleLayout({
     home,
     ...shared
   } = messages;
+
   const { hero, toolDemo } = home as AbstractIntlMessages;
+
   const { form } = (marketing as AbstractIntlMessages)
     .contact as AbstractIntlMessages;
+
   const recovery = (messages.editor as AbstractIntlMessages).recovery as {
     page: string;
     open: string;
   };
+
   const clientMessages = {
     ...shared,
     tools: workspaceMessages(messages),
@@ -171,13 +205,17 @@ export default async function LocaleLayout({
       <head>
         <StartupGuard />
       </head>
+
       <body className="font-sans antialiased">
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
+
         <StartupNotice page={recovery.page} open={recovery.open} />
+
         <NextIntlClientProvider locale={locale} messages={clientMessages}>
           <ToolPreferenceMigration />
+
           <ThemeProvider>
             <KeyboardProvider>
               {children}
