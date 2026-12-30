@@ -1,16 +1,19 @@
+
 import type { ToolMeta } from "@utils-live/tools";
 import { pageUrl, siteOrigin } from "@/lib/page-url";
 import { getToolCountLabel } from "@/lib/tools/get-tool";
 
-/**
- * SoftwareApplication JSON-LD schema for tool pages.
- */
+const SITE_NAME = "ToolTara";
+const SITE_URL = "https://www.tooltara.pdftara.com";
+const SITE_DESCRIPTION =
+  "ToolTara is a free online tools platform offering developer tools, JSON tools, text tools, SEO utilities, encoders, converters and productivity tools in one place.";
+
 export interface SoftwareApplicationSchema {
   "@context": "https://schema.org";
   "@type": "SoftwareApplication";
   name: string;
   description: string;
-  applicationCategory: "DeveloperApplication";
+  applicationCategory: "DeveloperApplication" | "UtilitiesApplication";
   operatingSystem: "Any";
   offers: {
     "@type": "Offer";
@@ -19,20 +22,20 @@ export interface SoftwareApplicationSchema {
   };
   url: string;
   image: string;
+  isAccessibleForFree: boolean;
+  publisher: {
+    "@type": "Organization";
+    name: string;
+    url: string;
+  };
 }
 
-/**
- * BreadcrumbList JSON-LD schema.
- */
 export interface BreadcrumbListSchema {
   "@context": "https://schema.org";
   "@type": "BreadcrumbList";
   itemListElement: BreadcrumbItem[];
 }
 
-/**
- * Single breadcrumb item.
- */
 export interface BreadcrumbItem {
   "@type": "ListItem";
   position: number;
@@ -40,13 +43,11 @@ export interface BreadcrumbItem {
   item?: string;
 }
 
-/**
- * Website JSON-LD schema.
- */
 export interface WebsiteSchema {
   "@context": "https://schema.org";
   "@type": "WebSite";
   name: string;
+  alternateName: string;
   description: string;
   url: string;
   potentialAction?: {
@@ -59,21 +60,16 @@ export interface WebsiteSchema {
   };
 }
 
-/**
- * Organization JSON-LD schema.
- */
 export interface OrganizationSchema {
   "@context": "https://schema.org";
   "@type": "Organization";
   name: string;
+  alternateName: string;
   url: string;
+  description: string;
   logo?: string;
-  sameAs?: string[];
 }
 
-/**
- * Generate SoftwareApplication JSON-LD for a tool.
- */
 export function generateToolJsonLd(
   locale: string,
   tool: Pick<ToolMeta, "id" | "name" | "description">
@@ -83,7 +79,7 @@ export function generateToolJsonLd(
     "@type": "SoftwareApplication",
     name: tool.name,
     description: tool.description,
-    applicationCategory: "DeveloperApplication",
+    applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any",
     offers: {
       "@type": "Offer",
@@ -92,12 +88,15 @@ export function generateToolJsonLd(
     },
     url: pageUrl(locale, `/tools/${tool.id}`),
     image: `${siteOrigin}/og/${tool.id}.png`,
+    isAccessibleForFree: true,
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
   };
 }
 
-/**
- * Generate BreadcrumbList JSON-LD for a page.
- */
 export function generateBreadcrumbJsonLd(
   locale: string,
   items: Array<{ label: string; href?: string }>
@@ -106,23 +105,25 @@ export function generateBreadcrumbJsonLd(
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: items.map((item, index) => ({
-      "@type": "ListItem" as const,
+      "@type": "ListItem",
       position: index + 1,
       name: item.label,
-      ...(item.href && { item: pageUrl(locale, item.href) }),
+      ...(item.href && {
+        item: pageUrl(locale, item.href),
+      }),
     })),
   };
 }
 
-/**
- * Generate Website JSON-LD with search action.
- */
-export function generateWebsiteJsonLd(locale: string): WebsiteSchema {
+export function generateWebsiteJsonLd(
+  locale: string
+): WebsiteSchema {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "utils.live",
-    description: `${getToolCountLabel()} free online developer tools. JSON formatters, encoders, converters, and more.`,
+    name: SITE_NAME,
+    alternateName: "ToolTara Online Tools",
+    description: `${getToolCountLabel()} free online tools for developers, text, JSON, SEO, conversions and everyday tasks.`,
     url: pageUrl(locale, "/"),
     potentialAction: {
       "@type": "SearchAction",
@@ -135,21 +136,20 @@ export function generateWebsiteJsonLd(locale: string): WebsiteSchema {
   };
 }
 
-/**
- * Generate Organization JSON-LD.
- */
-export function generateOrganizationJsonLd(locale: string): OrganizationSchema {
+export function generateOrganizationJsonLd(
+  locale: string
+): OrganizationSchema {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "utils.live",
+    name: SITE_NAME,
+    alternateName: "ToolTara Online Tools Platform",
     url: pageUrl(locale, "/"),
+    description: SITE_DESCRIPTION,
+    logo: `${SITE_URL}/logo.png`,
   };
 }
 
-/**
- * Generate a breadcrumb path for tool pages.
- */
 export function getToolBreadcrumbs(
   category: string,
   categoryName: string,
@@ -163,9 +163,6 @@ export function getToolBreadcrumbs(
   ];
 }
 
-/**
- * ItemList JSON-LD schema for collection pages (category tool listings).
- */
 export interface ItemListSchema {
   "@context": "https://schema.org";
   "@type": "ItemList";
@@ -182,15 +179,16 @@ export interface ItemListSchema {
   }>;
 }
 
-/**
- * Generate ItemList JSON-LD for a category page.
- */
 export function generateCategoryItemListJsonLd(
   locale: string,
   categoryId: string,
   categoryName: string,
   categoryDescription: string,
-  tools: Array<{ id: string; name: string; description: string }>
+  tools: Array<{
+    id: string;
+    name: string;
+    description: string;
+  }>
 ): ItemListSchema {
   return {
     "@context": "https://schema.org",
@@ -209,9 +207,6 @@ export function generateCategoryItemListJsonLd(
   };
 }
 
-/**
- * Generate a breadcrumb path for category pages.
- */
 export function getCategoryBreadcrumbs(
   categoryName: string
 ): Array<{ label: string; href?: string }> {
