@@ -1,6 +1,9 @@
+
 import type { Metadata } from "next";
 import { buildAlternates } from "@/lib/alternates";
 import { siteOrigin } from "@/lib/page-url";
+
+const SITE_NAME = "ToolTara";
 
 interface PageDetails {
   locale: string;
@@ -12,7 +15,10 @@ interface PageDetails {
   publishedAt?: string;
 }
 
-/** One address and one title for a page, its search listing and shared links. */
+/**
+ * Generate SEO metadata for ToolTara pages.
+ * Supports localized canonical URLs and social sharing.
+ */
 export function pageMetadata({
   locale,
   path,
@@ -23,31 +29,61 @@ export function pageMetadata({
   publishedAt,
 }: PageDetails): Metadata {
   const alternates = buildAlternates(locale, path);
+
   const fullTitle =
-    path === "/" ? `utils.live | ${title}` : `${title} | utils.live`;
+    path === "/"
+      ? `${SITE_NAME} | ${title}`
+      : `${title} | ${SITE_NAME}`;
+
+  const imageUrl = new URL(image, siteOrigin).toString();
+
   const images = [
-    { url: siteOrigin + image, width: 1200, height: 630, alt: title },
+    {
+      url: imageUrl,
+      width: 1200,
+      height: 630,
+      alt: `${title} - ${SITE_NAME}`,
+    },
   ];
+
   return {
-    title: { absolute: fullTitle },
+    title: {
+      absolute: fullTitle,
+    },
+
     description,
+
     ...(keywords ? { keywords } : {}),
+
     alternates,
+
     openGraph: {
-      siteName: "utils.live",
+      type: publishedAt ? "article" : "website",
+      siteName: SITE_NAME,
       title: fullTitle,
       description,
       url: alternates.canonical,
       images,
+
       ...(publishedAt
-        ? { type: "article", publishedTime: publishedAt }
-        : { type: "website" }),
+        ? { publishedTime: publishedAt }
+        : {}),
     },
+
     twitter: {
       card: "summary_large_image",
       title: fullTitle,
       description,
       images,
+    },
+
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+      },
     },
   };
 }
