@@ -1,16 +1,21 @@
+
 import type { MetadataRoute } from "next";
 import { locales } from "@/i18n/config";
 import { buildAlternates } from "@/lib/alternates";
 import { allPosts } from "@/lib/blog";
-import { getAllToolCards, getCategorySummaries } from "@/lib/tools/get-tool";
+import {
+  getAllToolCards,
+  getCategorySummaries,
+} from "@/lib/tools/get-tool";
 
 export const dynamic = "force-static";
 
-// UTC publication dates for substantial content changes. Keep them fixed
-// across rebuilds. Individual edits can set their own dates in the future.
-const catalogCopyUpdated = "2026-12-29"; // Directory and category summaries
-const toolContentUpdated = "2026-12-29"; // Field reference, examples and local processing details
-const aboutUpdated = "2026-12-29"; // What the local settings and counters retain
+const SITE_URL = "https://www.tooltara.pdftara.com";
+
+// Update these dates only when the corresponding content actually changes.
+const catalogCopyUpdated = "2026-12-29";
+const toolContentUpdated = "2026-12-29";
+const aboutUpdated = "2026-12-29";
 
 const highTrafficTools = new Set([
   "encoding/base64-decode",
@@ -28,16 +33,21 @@ const highTrafficTools = new Set([
 type Page = Pick<
   MetadataRoute.Sitemap[number],
   "changeFrequency" | "priority" | "lastModified"
-> & { path: string };
+> & {
+  path: string;
+};
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  // Omit lastModified where there is no known content date.
   const pages: Page[] = [
-    { path: "/", changeFrequency: "weekly", priority: 1 },
+    {
+      path: "/",
+      changeFrequency: "weekly",
+      priority: 1,
+    },
     {
       path: "/tools",
       lastModified: catalogCopyUpdated,
-      changeFrequency: "daily",
+      changeFrequency: "weekly",
       priority: 0.9,
     },
     {
@@ -46,8 +56,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.6,
     },
-    { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
-    { path: "/blog", changeFrequency: "weekly", priority: 0.7 },
+    {
+      path: "/contact",
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      path: "/blog",
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+
     ...allPosts.map(
       (post): Page => ({
         path: `/blog/${post.slug}`,
@@ -56,6 +75,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.6,
       })
     ),
+
     ...getCategorySummaries().map(
       (category): Page => ({
         path: category.href,
@@ -64,20 +84,44 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.8,
       })
     ),
+
     ...getAllToolCards().map(
       (tool): Page => ({
         path: tool.href,
         lastModified: toolContentUpdated,
         changeFrequency: "weekly",
-        priority: highTrafficTools.has(tool.id) ? 0.9 : 0.75,
+        priority: highTrafficTools.has(tool.id)
+          ? 0.9
+          : 0.75,
       })
     ),
   ];
 
-  return locales.flatMap((locale) =>
+  const sitemapEntries = locales.flatMap((locale) =>
     pages.map(({ path, ...metadata }) => {
-      const { canonical, languages } = buildAlternates(locale, path);
-      return { url: canonical, alternates: { languages }, ...metadata };
+      const { canonical, languages } = buildAlternates(
+        locale,
+        path
+      );
+
+      return {
+        url: canonical.startsWith("http")
+          ? canonical
+          : new URL(canonical, SITE_URL).toString(),
+
+        alternates: {
+          languages,
+        },
+
+        ...metadata,
+      };
     })
+  );
+
+  // Remove duplicate URLs if any route appears more than once.
+  return Array.from(
+    new Map(
+      sitemapEntries.map((entry) => [entry.url, entry])
+    ).values()
   );
 }
